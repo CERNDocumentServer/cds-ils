@@ -63,7 +63,7 @@ jobs:
 
       - name: Install dependencies
         run: |
-          uv sync --locked --extra sentry
+          uv sync --locked
           uv pip freeze
           docker version
 
