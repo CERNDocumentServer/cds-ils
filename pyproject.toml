@@ -16,7 +16,7 @@ dependencies = [
     "python-ldap>=3.4.0,<3.5.0",
     "invenio-app-ils[lorem,opensearch2]>=9.0.0,<10.0.0",
     # migrator deps
-    "cds-dojson>=0.13.0",
+    "cds-dojson>=0.13.0,<0.14",
     "lxml>=4.6.5",
     # invenio-app-ils still imports `distutils` (removed from the stdlib in Python 3.12);
     # setuptools provides it. Remove once invenio-app-ils drops that import.
@@ -27,9 +27,6 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-sentry = [
-    "sentry-sdk==1.45.1",
-]
 xrootd = [
     "invenio-xrootd",
     "requests-kerberos",
