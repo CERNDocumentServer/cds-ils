@@ -7,6 +7,11 @@
 Changes
 =======
 
+Version 6.8.0 (released 2026-12-02)
+
+- add(checkout): multibook checkout
+- chore(installation): upgrade dependencise
+
 Version 6.7.3 (released 2026-11-25)
 
 - fix(importer): don't block the preview on missing eitem
