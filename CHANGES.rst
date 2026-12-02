@@ -7,6 +7,12 @@
 Changes
 =======
 
+Version 7.0.0 (released 2026-12-02)
+
+- change(global): upgrade python version
+- change(installation): use uv for installation
+
+
 Version 6.8.0 (released 2026-12-02)
 
 - add(checkout): multibook checkout
