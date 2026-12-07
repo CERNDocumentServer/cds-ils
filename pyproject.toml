@@ -28,7 +28,7 @@ dependencies = [
 
 [project.optional-dependencies]
 sentry = [
-    "sentry-sdk>=2.0.0,<3.0.0",
+    "sentry-sdk==1.45.1",
 ]
 xrootd = [
     "invenio-xrootd",
