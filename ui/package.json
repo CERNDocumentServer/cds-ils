@@ -1,6 +1,6 @@
 {
   "name": "cds-ils",
-  "version": "7.0.0",
+  "version": "7.0.1",
   "dependencies": {
     "@artsy/fresnel": "^6.2.0",
     "@babel/runtime": "^7.24.0",
