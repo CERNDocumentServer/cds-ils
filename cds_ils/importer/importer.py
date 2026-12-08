@@ -90,10 +90,13 @@ class Importer(object):
         if not agency_code:
             raise UnknownProvider
         providers = current_app.config["CDS_ILS_IMPORTER_PROVIDERS"]
-        config_agency_code = providers.get(self.metadata_provider, {}).get(
+        config_agency_codes = providers.get(self.metadata_provider, {}).get(
             "agency_code"
         )
-        if agency_code != config_agency_code:
+        # a provider can deliver records catalogued by several agencies
+        if isinstance(config_agency_codes, str):
+            config_agency_codes = [config_agency_codes]
+        if agency_code not in (config_agency_codes or []):
             raise InvalidProvider
 
     def _extract_eitems_json(self):
