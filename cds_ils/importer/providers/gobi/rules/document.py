@@ -5,11 +5,19 @@
 # CDS-ILS is free software; you can redistribute it and/or modify it under
 # the terms of the MIT License; see LICENSE file for more details.
 
-"""CDS-ILS GOBI Importer rules."""
+"""CDS-ILS GOBI Importer rules.
+
+The rules match the tags whatever the indicators are: the GOBI mapping is
+defined per tag and subfield. The subfields which are not imported are listed
+in `cds_ils.importer.providers.gobi.ignore_fields`.
+"""
 
 import re
+import string
 
-from dojson.utils import for_each_value, force_list
+import pycountry
+from dojson.errors import IgnoreKey
+from dojson.utils import force_list
 
 from cds_ils.importer.errors import UnexpectedValue
 from cds_ils.importer.providers.cds.helpers.decorators import (
@@ -17,30 +25,102 @@ from cds_ils.importer.providers.cds.helpers.decorators import (
     out_strip,
 )
 from cds_ils.importer.providers.cds.helpers.parsers import clean_val
+from cds_ils.importer.providers.cds.rules.values_mapping import (
+    EDITIONS,
+    IDENTIFIERS_MEDIUM_TYPES,
+    mapping,
+)
 from cds_ils.importer.providers.gobi.gobi import model
-from cds_ils.importer.providers.utils import _get_correct_ils_contributor_role, rreplace
+
+# As requested in the GOBI mapping: the document ID (035) and the keywords
+# (650, 651) are registered under EBL.
+ALTERNATIVE_IDENTIFIER_SCHEME = "EBL"
+KEYWORDS_SOURCE = "EBL"
+
+PUNCTUATION = string.punctuation + string.whitespace
+BRACKETS = "[]()<>" + string.whitespace
+
+# qualifiers found in GOBI records, on top of the ones known for CDS
+ISBN_MATERIALS = {
+    **IDENTIFIERS_MEDIUM_TYPES,
+    "DIGITAL": IDENTIFIERS_MEDIUM_TYPES["DIGITAL"]
+    + ["ADOBE ELECTRONIC BOOK", "EPUB EBOOK", "MOBIPOCKET", "OBOOK"],
+    "PAPERBACK": IDENTIFIERS_MEDIUM_TYPES["PAPERBACK"] + ["PBK"],
+}
+
+# the ILS roles, by the word found in the relator term (700 $e)
+AUTHOR_ROLES = (
+    ("editor", "EDITOR"),
+    ("illustrator", "ILLUSTRATOR"),
+    ("supervisor", "SUPERVISOR"),
+    ("author", "AUTHOR"),
+)
+
+RE_ISBN = re.compile(r"^(?P<isbn>[\dXx-]+)\s*(?P<qualifier>.*)$")
+RE_YEAR = re.compile(r"\d{4}")
+RE_PAGES = re.compile(r"(\d+)\s*(?:pages?|p\.|p\b)", flags=re.IGNORECASE)
+RE_EDITION_WORD = re.compile(r"\b(?:edition|ed\b\.?)", flags=re.IGNORECASE)
+RE_VOLUME_PREFIX = re.compile(
+    r"^(?:volumes?|vols?|v|numbers?|nos?|bd|band|tome?|parts?|pt)\b[\s.:]*",
+    flags=re.IGNORECASE,
+)
+# e.g. `29. Bd.`
+RE_VOLUME_SUFFIX = re.compile(r"[\s.]*\b(?:bd|band|vol|v)\.?$", flags=re.IGNORECASE)
+
+
+def _values(subfield, value):
+    """Get the stripped, non empty values of a repeatable subfield."""
+    values = clean_val(subfield, value, str, multiple_values=True)
+    return [val for val in values if val]
+
+
+def _rstrip(val, chars):
+    """Remove the given punctuation, and whitespaces, at the end of the value."""
+    return val.rstrip(chars + string.whitespace) if val else val
+
+
+def _squash(val):
+    """Remove the excess whitespaces."""
+    return " ".join(val.split())
+
+
+def _append_unique(elements, element):
+    """Add the element to the list, unless it is already there."""
+    if element not in elements:
+        elements.append(element)
+    return elements
+
 
 # REQUIRED FIELDS
 
 
-@model.over("alternative_identifiers", "^001")
-@filter_list_values
-def recid(self, key, value):
-    """Record Identifier."""
-    self["provider_recid"] = value
-    return [{"scheme": "GOBI", "value": value}]
-
-
 @model.over("agency_code", "^003")
 def agency_code(self, key, value):
-    """Control number identifier."""
+    """Control number identifier.
+
+    Not part of the document: it validates the provider of the record.
+    """
     return value
 
 
-@model.over("_is_electronic", "^007")
-def physical_medium(self, key, value):
-    """Check for electronic resource."""
-    return bool(value) and value.strip().startswith("c")
+def _get_roles(value):
+    """Translate the relator terms to the roles known by the ILS.
+
+    When no term is given the contributor is an author; the terms unknown to
+    the ILS (translator, compiler...) do not translate to any role.
+    """
+    terms = _values("e", value)
+    if not terms:
+        return ["AUTHOR"]
+
+    roles = []
+    for term in terms:
+        term = term.strip(PUNCTUATION).lower()
+        for word, role in AUTHOR_ROLES:
+            if word in term:
+                _append_unique(roles, role)
+                break
+    return roles
 
 
 @model.over("authors", "(^100)|(^700)")
@@ -49,45 +129,81 @@ def authors(self, key, value):
     """Translates authors."""
     _authors = self.get("authors", [])
     author = {
-        "full_name": clean_val("a", value, str, req=True).rstrip(",").rstrip("."),
-        "roles": [_get_correct_ils_contributor_role("e", clean_val("e", value, str))],
+        "full_name": _rstrip(clean_val("a", value, str, req=True), ","),
+        "roles": _get_roles(value),
         "type": "PERSON",
     }
-    _authors.append(author)
-    return _authors
+    return _append_unique(_authors, author)
+
+
+@model.over("authors", "(^710)|(^711)")
+@filter_list_values
+def corporate_authors(self, key, value):
+    """Translates corporate and meeting authors."""
+    _authors = self.get("authors", [])
+    author = {
+        "full_name": _rstrip(clean_val("a", value, str, req=True), ","),
+        "type": "ORGANISATION",
+    }
+    return _append_unique(_authors, author)
+
+
+def _add_alternative_title(record, title, title_type):
+    """Add an alternative title to the record, the list items being unique."""
+    if not title:
+        return
+    _alternative_titles = record.get("alternative_titles", [])
+    _append_unique(_alternative_titles, {"value": title, "type": title_type})
+    record["alternative_titles"] = _alternative_titles
 
 
 @model.over("title", "^245")
 @out_strip
 def title(self, key, value):
-    """Translates title."""
+    """Translates title, subtitle and volume info."""
     if "title" in self:
         raise UnexpectedValue(message="Title appears more than once")
-    title = clean_val("a", value, str, req=True).rstrip(":").rstrip("/")
-    if "b" in value:
-        subtitle = clean_val("b", value, str).rstrip("/")
-        title = f"{title} : {subtitle}"
-    title = " ".join(title.split())
-    return title
+
+    for subtitle in _values("b", value):
+        _add_alternative_title(self, _squash(_rstrip(subtitle, "/.")), "SUBTITLE")
+    for volume_info in _values("n", value):
+        _add_alternative_title(self, _squash(_rstrip(volume_info, ",/.")), "OTHER")
+
+    return _squash(_rstrip(clean_val("a", value, str, req=True), "/:="))
 
 
-@model.over("imprint", "^264_1")
-@out_strip
+@model.over("imprint", "^264")
 def imprint(self, key, value):
-    """Translate imprint field."""
-    _publication_year = self.get("publication_year")
-    if _publication_year:
-        raise UnexpectedValue(subfield="c", message="doubled publication year")
+    """Translate imprint field.
 
-    year = clean_val("c", value, str)
-    if year:
-        numbers = re.findall(r"\d{4}", year)
-        self["publication_year"] = numbers[0] if numbers else year.strip("[]")
+    The publication statement (second indicator 1) has priority over the
+    other ones (e.g. the copyright date) which only fill what is missing.
+    """
+    is_publication = key[4:5] == "1"
+    current = self.get("imprint", {})
 
-    return {
-        "place": clean_val("a", value, str).rstrip(":"),
-        "publisher": clean_val("b", value, str).rstrip(","),
+    places = [_rstrip(place, ":;,") for place in _values("a", value)]
+    publishers = [_rstrip(publisher, ":;,") for publisher in _values("b", value)]
+    dates = [
+        _rstrip(date.replace("[", "").replace("]", "").replace("©", ""), ".").strip()
+        for date in _values("c", value)
+    ]
+    date = dates[0] if dates else None
+    new = {
+        "place": " ; ".join(place for place in places if place),
+        "publisher": " ; ".join(publisher for publisher in publishers if publisher),
+        "date": date,
     }
+    new = {field: val for field, val in new.items() if val}
+
+    year = RE_YEAR.search(date or "")
+    if year and (is_publication or "publication_year" not in self):
+        self["publication_year"] = year.group()
+
+    _imprint = {**current, **new} if is_publication else {**new, **current}
+    if not _imprint:
+        raise IgnoreKey("imprint")
+    return _imprint
 
 
 # EITEM fields
@@ -113,168 +229,227 @@ def eitem(self, key, value):
 # OPTIONAL FIELDS
 
 
-@model.over("identifiers", "^020__")
+def _get_isbn_material(qualifiers):
+    """Translate the first known qualifier to an identifier material.
+
+    The qualifiers are not normalised, e.g. `(v. 1 ;`, `hardback ;`,
+    `(electronic bk. : EPUB)`.
+    """
+    for qualifier in qualifiers:
+        for part in [qualifier] + qualifier.split(":"):
+            material = mapping(ISBN_MATERIALS, part.strip(PUNCTUATION))
+            if material:
+                return material
+
+
+@model.over("identifiers", "^020")
 @filter_list_values
 def identifiers(self, key, value):
-    """Translate identifiers.
+    """Translate ISBNs: only the valid ones ($a), qualified by $q.
 
     GOBI records sometimes put the qualifier inline in $a
-    (e.g. "9781483392646 (electronic bk.)") instead of a
-    separate $q, so it needs stripping with a regex rather
-    than relying on clean_val("q", ...).
+    (e.g. "9781483392646 (electronic bk.)") instead of a separate $q.
     """
-    _isbns = self.get("identifiers", [])
-    material = "DIGITAL" if self.get("_is_electronic") else "PRINT_VERSION"
+    _identifiers = self.get("identifiers", [])
     for v in force_list(value):
-        sub_a = clean_val("a", v, str)
-        if sub_a:
-            isbn_value = re.sub(r"\s*\(.*\)\s*$", "", sub_a).strip()
-            isbn = {"value": isbn_value, "scheme": "ISBN", "material": material}
-            if isbn not in _isbns:
-                _isbns.append(isbn)
-    return _isbns
+        qualifiers = _values("q", v)
+        for sub_a in _values("a", v):
+            match = RE_ISBN.match(sub_a)
+            if not match:
+                raise UnexpectedValue(subfield="a")
+            inline_qualifier = match.group("qualifier")
+            isbn = {
+                "scheme": "ISBN",
+                "value": match.group("isbn"),
+                "material": _get_isbn_material(
+                    qualifiers + ([inline_qualifier] if inline_qualifier else [])
+                ),
+            }
+            _append_unique(_identifiers, isbn)
+    return _identifiers
 
 
-@model.over("subjects", "^050_4")
-def subjects_loc(self, key, value):
-    """Translates subject classification."""
-    _subjects = self.get("subjects", [])
-    subject = {"scheme": "LOC", "value": clean_val("a", value, str)}
-    if subject not in _subjects:
-        _subjects.append(subject)
-    return _subjects
-
-
-@model.over("subjects", "(^082_4)|(^08204)")
-def subjects_dewey(self, key, value):
-    """Translates subject classification."""
-    _subjects = self.get("subjects", [])
-    subject = {"scheme": "DEWEY", "value": clean_val("a", value, str)}
-    if subject not in _subjects:
-        _subjects.append(subject)
-    return _subjects
-
-
-@model.over("copyright", "^264_4")
+@model.over("alternative_identifiers", "^035")
 @filter_list_values
-def copyright(self, key, value):
-    """Translate copyright notice. Only year is contained in GOBI records."""
-    _copyrights = self.get("copyright", [])
-    notice = clean_val("c", value, str)
-    if notice:
-        numbers = re.findall(r"\d{4}", notice)
-        if numbers:
-            copyright_entry = {"year": int(numbers[0])}
-            if copyright_entry not in _copyrights:
-                _copyrights.append(copyright_entry)
-    return _copyrights
+def alternative_identifiers(self, key, value):
+    """Translate the document ID."""
+    _alternative_identifiers = self.get("alternative_identifiers", [])
+    for sub_a in _values("a", value):
+        _append_unique(
+            _alternative_identifiers,
+            {"scheme": ALTERNATIVE_IDENTIFIER_SCHEME, "value": sub_a},
+        )
+    return _alternative_identifiers
 
 
-@model.over("number_of_pages", "^300__")
+@model.over("languages", "^041")
+def languages(self, key, value):
+    """Translates languages fields.
+
+    MARC language codes also cover groups of languages (e.g. `ber`, Berber
+    languages) which are not ISO 639-3 languages: those are left out.
+    """
+    # the default language is only set when there is no 041, see GOBIDocument
+    _languages = self.get("languages", [])
+    codes = [code for subfield in "abhg" for code in _values(subfield, value)]
+    for code in codes:
+        try:
+            language = pycountry.languages.lookup(code.lower()).alpha_3.upper()
+        except LookupError:
+            continue
+        _append_unique(_languages, language)
+    if not _languages:
+        raise UnexpectedValue(subfield="a")
+    return _languages
+
+
+def _add_subjects(record, value, scheme):
+    """Add the classification numbers to the subjects of the record."""
+    _subjects = record.get("subjects", [])
+    for sub_a in _values("a", value):
+        _append_unique(_subjects, {"scheme": scheme, "value": sub_a})
+    return _subjects
+
+
+@model.over("subjects", "^050")
+@filter_list_values
+def subjects_loc(self, key, value):
+    """Translates Library of Congress classification."""
+    return _add_subjects(self, value, "LOC")
+
+
+@model.over("subjects", "^080")
+@filter_list_values
+def subjects_udc(self, key, value):
+    """Translates Universal Decimal Classification."""
+    return _add_subjects(self, value, "UDC")
+
+
+@model.over("subjects", "^082")
+@filter_list_values
+def subjects_dewey(self, key, value):
+    """Translates Dewey Decimal Classification."""
+    return _add_subjects(self, value, "DEWEY")
+
+
+@model.over("alternative_titles", "^240")
+@filter_list_values
+def translated_title(self, key, value):
+    """Translates the translated title."""
+    for sub_a in _values("a", value):
+        _add_alternative_title(self, _squash(_rstrip(sub_a, ".")), "TRANSLATED_TITLE")
+    return self.get("alternative_titles", [])
+
+
+@model.over("alternative_titles", "^246")
+@filter_list_values
+def alternative_titles(self, key, value):
+    """Translates the alternative titles."""
+    for sub_a in _values("a", value):
+        _add_alternative_title(self, _squash(sub_a), "ALTERNATIVE_TITLE")
+    return self.get("alternative_titles", [])
+
+
+@model.over("edition", "^250")
+@out_strip
+def edition(self, key, value):
+    """Translate edition field: `Third edition.` becomes `3rd`."""
+    sub_a = clean_val("a", value, str)
+    if not sub_a:
+        return None
+    _edition = RE_EDITION_WORD.sub("", sub_a).strip(PUNCTUATION)
+    return mapping(EDITIONS, _edition, default_val=_edition)
+
+
+@model.over("number_of_pages", "^300")
 @out_strip
 def number_of_pages(self, key, value):
-    """Translate number of pages."""
-    pages = clean_val("a", value, str)
-    if pages:
-        numbers = re.findall(r"\d+", pages)
-        return numbers[0] if numbers else None
+    """Translate number of pages.
+
+    Only the arabic page count is kept, e.g. `251` from
+    `1 online resource (xviii, 251 pages) : illustrations`.
+    """
+    for sub_a in _values("a", value):
+        pages = RE_PAGES.search(sub_a)
+        if pages:
+            return pages.group(1)
 
 
-@model.over("_serial", "(^490)|(^830)")
+def _clean_volume(volume):
+    """Keep the numbering of the volume, e.g. `76` from `volume 76.`."""
+    # the parallel numbering is not kept: `32/4 = Handbuch der Orientalistik`
+    volume = _squash(volume).split(" = ")[0].strip(BRACKETS)
+    volume = RE_VOLUME_PREFIX.sub("", volume)
+    volume = RE_VOLUME_SUFFIX.sub("", volume)
+    return _rstrip(volume, "=.;,").strip(BRACKETS)
+
+
+@model.over("_series_statements", "(^490)|(^830)")
 @filter_list_values
-@for_each_value
-def serial(self, key, value):
-    """Translate serial."""
-    volume = clean_val("v", value, str)
-    if volume:
-        volume = re.findall(r"\d+", volume)
+def series_statements(self, key, value):
+    """Collect the series statements.
 
-    serial_title = clean_val("a", value, str, req=True).rstrip(",").rstrip(";").strip()
-    serial_title = " ".join(serial_title.split())
+    A series is usually given twice: as it appears on the book (490) and
+    under its authorised title (830). GOBIDocument resolves the series of
+    the record (`_serial`) out of these statements.
+    """
+    _statements = self.get("_series_statements", [])
 
-    return {
-        "title": serial_title,
-        "volume": volume[0] if volume else None,
-    }
+    titles = _values("a", value)
+    # the next $a, if any, are parallel titles or subseries
+    title = _squash(_rstrip(titles[0], ";,=.:")) if titles else None
+    if not title:
+        return _statements
 
-
-@model.over("note", "^500__")
-@out_strip
-def note(self, key, value):
-    """Translate general note."""
-    return clean_val("a", value, str)
+    volumes = [_clean_volume(volume) for volume in _values("v", value)]
+    _statements.append(
+        {
+            "tag": key[:3],
+            # 490 1_: the series is also given under its authorised title
+            "traced": key[:4] == "4901",
+            "title": title,
+            "volume": next((volume for volume in volumes if volume), None),
+        }
+    )
+    return _statements
 
 
 @model.over("table_of_content", "^505")
 @out_strip
 def table_of_content(self, key, value):
-    """Translate table of content.
+    """Translate table of content: the titles ($t) of the contents note.
 
-    GOBI records vary: some use repeated $t subfields
-    (chapter-by-chapter), others a single $a with items
-    separated by " -- ".
+    The titles are either one per subfield or all in the same one,
+    separated by ` -- `.
     """
-    toc = []
-    for v in force_list(value):
-        parts = clean_val("t", v, str, multiple_values=True) or []
-        if not any(parts):
-            a_val = clean_val("a", v, str)
-            parts = a_val.split("--") if a_val else []
-        toc.extend(p.strip(" -") for p in parts if p and p.strip(" -"))
-    return toc
+    _table_of_content = self.get("table_of_content", [])
+    for sub_t in _values("t", value):
+        for chapter in sub_t.split(" -- "):
+            chapter = chapter.strip("-/=" + string.whitespace)
+            if chapter:
+                _table_of_content.append(chapter)
+    return _table_of_content
 
 
-@model.over("keywords", "^650_0")
+@model.over("abstract", "^520")
+@out_strip
+def abstract(self, key, value):
+    """Translate abstract."""
+    return " ".join(_values("a", value))
+
+
+@model.over("keywords", "(^650)|(^651)")
 @filter_list_values
 def keywords(self, key, value):
-    """Translate keywords."""
-    _keywords = self.get("keywords", [])
-    keyword = {
-        "source": "GOBI",
-        "value": clean_val("a", value, str, req=True).rstrip("."),
-    }
-    if keyword not in _keywords:
-        _keywords.append(keyword)
-    return _keywords
+    """Translate keywords, each of them only once.
 
-
-@model.over("identifiers", "^776")
-@filter_list_values
-def id_isbns(self, key, value):
-    """Translate print-version identifiers."""
-    _identifiers = self.get("identifiers", [])
-    isbn_values = clean_val("z", value, str, multiple_values=True) or []
-    for isbn_value in isbn_values:
-        isbn = {
-            "scheme": "ISBN",
-            "value": isbn_value,
-            "material": "PRINT_VERSION",
-        }
-        if isbn not in _identifiers:
-            _identifiers.append(isbn)
-    return _identifiers
-
-
-@model.over("alternative_identifiers", "^776")
-@filter_list_values
-def id_control_numbers(self, key, value):
-    """Translate related record control numbers from 776 $w.
-
-    $w values are formatted like "(DLC)  2015048502" or "(OCoLC)123456"
-    -- the bracketed agency code is extracted and used as the scheme,
-    since the prefix varies between records.
+    The `Physics` only keywords are removed in GOBIDocument.
     """
-    _alt_ids = self.get("alternative_identifiers", [])
-    control_numbers = clean_val("w", value, str, multiple_values=True) or []
-    for cn in control_numbers:
-        match = re.match(r"\((?P<agency>[^)]+)\)\s*(?P<number>.+)", cn.strip())
-        if match:
-            alt_id = {
-                "scheme": match.group("agency"),
-                "value": match.group("number").strip(),
-            }
-        else:
-            alt_id = {"scheme": "GOBI", "value": cn.strip()}
-        if alt_id not in _alt_ids:
-            _alt_ids.append(alt_id)
-    return _alt_ids
+    _keywords = self.get("keywords", [])
+    known = {keyword["value"].lower() for keyword in _keywords}
+    for sub_a in _values("a", value):
+        keyword = _squash(_rstrip(sub_a, "."))
+        if keyword and keyword.lower() not in known:
+            known.add(keyword.lower())
+            _keywords.append({"source": KEYWORDS_SOURCE, "value": keyword})
+    return _keywords

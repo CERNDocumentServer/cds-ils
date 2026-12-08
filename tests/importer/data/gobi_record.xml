@@ -1,0 +1,203 @@
+<marc:collection xmlns:marc="http://www.loc.gov/MARC21/slim" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.loc.gov/MARC21/slim http://www.loc.gov/standards/marcxml/schema/MARC21slim.xsd">
+<marc:record>
+<marc:leader>02550nam a2200457 i 4500</marc:leader>
+<marc:controlfield tag="001">ybp00000001</marc:controlfield>
+<marc:controlfield tag="003">NhCcYBP</marc:controlfield>
+<marc:controlfield tag="005">20250205144605.1</marc:controlfield>
+<marc:controlfield tag="006">m     o  d        </marc:controlfield>
+<marc:controlfield tag="007">cr cnu---unuuu</marc:controlfield>
+<marc:controlfield tag="008">241228s2024    ne a    ob    001 0 eng d</marc:controlfield>
+<marc:datafield tag="010" ind1=" " ind2=" ">
+<marc:subfield code="a">  2024000001</marc:subfield>
+</marc:datafield>
+<marc:datafield tag="020" ind1=" " ind2=" ">
+<marc:subfield code="a">9789004000001</marc:subfield>
+<marc:subfield code="q">(v. 2 ;</marc:subfield>
+<marc:subfield code="q">electronic book)</marc:subfield>
+</marc:datafield>
+<marc:datafield tag="020" ind1=" " ind2=" ">
+<marc:subfield code="a">900400000X</marc:subfield>
+<marc:subfield code="q">(electronic bk. : EPUB)</marc:subfield>
+</marc:datafield>
+<marc:datafield tag="020" ind1=" " ind2=" ">
+<marc:subfield code="a">9789004000018 (electronic bk.)</marc:subfield>
+</marc:datafield>
+<marc:datafield tag="020" ind1=" " ind2=" ">
+<marc:subfield code="a">9789004000025</marc:subfield>
+</marc:datafield>
+<marc:datafield tag="020" ind1=" " ind2=" ">
+<marc:subfield code="a">9789004000049</marc:subfield>
+<marc:subfield code="q">hardback ;</marc:subfield>
+<marc:subfield code="q">acid-free paper)</marc:subfield>
+</marc:datafield>
+<marc:datafield tag="020" ind1=" " ind2=" ">
+<marc:subfield code="z">9789004000032</marc:subfield>
+<marc:subfield code="q">hardcover</marc:subfield>
+</marc:datafield>
+<marc:datafield tag="024" ind1="7" ind2=" ">
+<marc:subfield code="a">10.1163/9789004000001</marc:subfield>
+<marc:subfield code="2">doi</marc:subfield>
+</marc:datafield>
+<marc:datafield tag="035" ind1=" " ind2=" ">
+<marc:subfield code="a">EBSCO0000001</marc:subfield>
+</marc:datafield>
+<marc:datafield tag="040" ind1=" " ind2=" ">
+<marc:subfield code="a">NhCcYBP</marc:subfield>
+<marc:subfield code="c">NhCcYBP</marc:subfield>
+</marc:datafield>
+<marc:datafield tag="041" ind1="1" ind2=" ">
+<marc:subfield code="a">eng</marc:subfield>
+<marc:subfield code="a">ber</marc:subfield>
+<marc:subfield code="b">fre</marc:subfield>
+<marc:subfield code="h">ger</marc:subfield>
+</marc:datafield>
+<marc:datafield tag="050" ind1=" " ind2="4">
+<marc:subfield code="a">QC174.17.S3</marc:subfield>
+<marc:subfield code="b">T47 2024</marc:subfield>
+</marc:datafield>
+<marc:datafield tag="080" ind1=" " ind2=" ">
+<marc:subfield code="a">530.145</marc:subfield>
+</marc:datafield>
+<marc:datafield tag="082" ind1="0" ind2="4">
+<marc:subfield code="a">530.12</marc:subfield>
+<marc:subfield code="2">23/eng/20241227</marc:subfield>
+</marc:datafield>
+<marc:datafield tag="100" ind1="1" ind2=" ">
+<marc:subfield code="a">Tester, Alice,</marc:subfield>
+<marc:subfield code="d">1970-</marc:subfield>
+<marc:subfield code="e">author.</marc:subfield>
+</marc:datafield>
+<marc:datafield tag="240" ind1="1" ind2="0">
+<marc:subfield code="a">Handbuch der Quantenmechanik.</marc:subfield>
+<marc:subfield code="l">English</marc:subfield>
+</marc:datafield>
+<marc:datafield tag="245" ind1="1" ind2="4">
+<marc:subfield code="a">The quantum  handbook :</marc:subfield>
+<marc:subfield code="b">theory and practice.</marc:subfield>
+<marc:subfield code="n">Volume 2 /</marc:subfield>
+<marc:subfield code="c">Alice Tester ; translated by Bob Example.</marc:subfield>
+</marc:datafield>
+<marc:datafield tag="246" ind1="3" ind2="0">
+<marc:subfield code="a">Theory and practice of the quantum</marc:subfield>
+</marc:datafield>
+<marc:datafield tag="250" ind1=" " ind2=" ">
+<marc:subfield code="a">Third edition.</marc:subfield>
+</marc:datafield>
+<marc:datafield tag="264" ind1=" " ind2="4">
+<marc:subfield code="c">©2023</marc:subfield>
+</marc:datafield>
+<marc:datafield tag="264" ind1=" " ind2="1">
+<marc:subfield code="a">Leiden ;</marc:subfield>
+<marc:subfield code="a">Boston :</marc:subfield>
+<marc:subfield code="b">Brill,</marc:subfield>
+<marc:subfield code="c">[2024]</marc:subfield>
+</marc:datafield>
+<marc:datafield tag="300" ind1=" " ind2=" ">
+<marc:subfield code="a">1 online resource (xviii, 251 pages) :</marc:subfield>
+<marc:subfield code="b">illustrations.</marc:subfield>
+</marc:datafield>
+<marc:datafield tag="336" ind1=" " ind2=" ">
+<marc:subfield code="a">text</marc:subfield>
+<marc:subfield code="b">txt</marc:subfield>
+<marc:subfield code="2">rdacontent</marc:subfield>
+</marc:datafield>
+<marc:datafield tag="337" ind1=" " ind2=" ">
+<marc:subfield code="a">computer</marc:subfield>
+<marc:subfield code="b">c</marc:subfield>
+<marc:subfield code="2">rdamedia</marc:subfield>
+</marc:datafield>
+<marc:datafield tag="338" ind1=" " ind2=" ">
+<marc:subfield code="a">online resource</marc:subfield>
+<marc:subfield code="b">cr</marc:subfield>
+<marc:subfield code="2">rdacarrier</marc:subfield>
+</marc:datafield>
+<marc:datafield tag="490" ind1="1" ind2=" ">
+<marc:subfield code="a">Handbook of testing studies =</marc:subfield>
+<marc:subfield code="a">Handbuch der Testwissenschaft,</marc:subfield>
+<marc:subfield code="x">0000-0019 ;</marc:subfield>
+<marc:subfield code="v">volume 76</marc:subfield>
+</marc:datafield>
+<marc:datafield tag="490" ind1="0" ind2=" ">
+<marc:subfield code="a">Testing e-books online, collection 2024</marc:subfield>
+</marc:datafield>
+<marc:datafield tag="500" ind1=" " ind2=" ">
+<marc:subfield code="a">Translated from the German.</marc:subfield>
+</marc:datafield>
+<marc:datafield tag="504" ind1=" " ind2=" ">
+<marc:subfield code="a">Includes bibliographical references and index.</marc:subfield>
+</marc:datafield>
+<marc:datafield tag="505" ind1="0" ind2="0">
+<marc:subfield code="g">Part 1.</marc:subfield>
+<marc:subfield code="t">Foundations /</marc:subfield>
+<marc:subfield code="r">Alice Tester --</marc:subfield>
+<marc:subfield code="t">Operators --</marc:subfield>
+<marc:subfield code="t">Index.</marc:subfield>
+</marc:datafield>
+<marc:datafield tag="505" ind1="0" ind2=" ">
+<marc:subfield code="t">Appendix A -- Appendix B</marc:subfield>
+</marc:datafield>
+<marc:datafield tag="505" ind1="8" ind2=" ">
+<marc:subfield code="a">Front Cover -- Contents -- Back Cover.</marc:subfield>
+</marc:datafield>
+<marc:datafield tag="520" ind1=" " ind2=" ">
+<marc:subfield code="a">A handbook of the quantum theory.</marc:subfield>
+</marc:datafield>
+<marc:datafield tag="588" ind1=" " ind2=" ">
+<marc:subfield code="a">Description based on online resource.</marc:subfield>
+</marc:datafield>
+<marc:datafield tag="600" ind1="1" ind2="0">
+<marc:subfield code="a">Planck, Max,</marc:subfield>
+<marc:subfield code="d">1858-1947.</marc:subfield>
+</marc:datafield>
+<marc:datafield tag="650" ind1=" " ind2="0">
+<marc:subfield code="a">Quantum theory.</marc:subfield>
+</marc:datafield>
+<marc:datafield tag="650" ind1=" " ind2="0">
+<marc:subfield code="a">Quantum theory</marc:subfield>
+<marc:subfield code="v">Handbooks, manuals, etc.</marc:subfield>
+</marc:datafield>
+<marc:datafield tag="650" ind1=" " ind2="2">
+<marc:subfield code="a">Physics</marc:subfield>
+</marc:datafield>
+<marc:datafield tag="651" ind1=" " ind2="0">
+<marc:subfield code="a">Geneva (Switzerland)</marc:subfield>
+<marc:subfield code="x">History.</marc:subfield>
+</marc:datafield>
+<marc:datafield tag="700" ind1="1" ind2=" ">
+<marc:subfield code="a">Example, Bob,</marc:subfield>
+<marc:subfield code="e">editor,</marc:subfield>
+<marc:subfield code="e">translator.</marc:subfield>
+</marc:datafield>
+<marc:datafield tag="700" ind1="1" ind2=" ">
+<marc:subfield code="a">Sample, Carol,</marc:subfield>
+<marc:subfield code="d">1980-</marc:subfield>
+<marc:subfield code="e">translator.</marc:subfield>
+</marc:datafield>
+<marc:datafield tag="700" ind1="1" ind2=" ">
+<marc:subfield code="a">Nobody, D. E.</marc:subfield>
+</marc:datafield>
+<marc:datafield tag="710" ind1="2" ind2=" ">
+<marc:subfield code="a">EBSCOhost</marc:subfield>
+</marc:datafield>
+<marc:datafield tag="711" ind1="2" ind2=" ">
+<marc:subfield code="a">Testing Winter School</marc:subfield>
+<marc:subfield code="n">(25th :</marc:subfield>
+<marc:subfield code="d">2022 :</marc:subfield>
+<marc:subfield code="c">Geneva, Switzerland)</marc:subfield>
+</marc:datafield>
+<marc:datafield tag="776" ind1="0" ind2="8">
+<marc:subfield code="i">Print version:</marc:subfield>
+<marc:subfield code="t">The quantum handbook</marc:subfield>
+<marc:subfield code="z">9789004000032</marc:subfield>
+<marc:subfield code="w">(DLC)  2024000001</marc:subfield>
+</marc:datafield>
+<marc:datafield tag="830" ind1=" " ind2="0">
+<marc:subfield code="a">Handbook of testing studies.</marc:subfield>
+<marc:subfield code="n">Section 1,</marc:subfield>
+<marc:subfield code="p">Quantum testing.</marc:subfield>
+</marc:datafield>
+<marc:datafield tag="856" ind1="4" ind2="0">
+<marc:subfield code="u">https://example.org/ebook/ybp00000001</marc:subfield>
+</marc:datafield>
+</marc:record>
+</marc:collection>

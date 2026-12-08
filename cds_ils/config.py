@@ -778,7 +778,8 @@ CDS_ILS_IMPORTER_PROVIDERS = {
     },
     "ebl": {"priority": 4, "agency_code": "MiAaPQ"},
     "safari": {"priority": 4, "agency_code": "OCoLC"},
-    "gobi": {"priority": 4, "agency_code": "YBPUID"},
+    # GOBI records carry the code of the agency which catalogued them
+    "gobi": {"priority": 4, "agency_code": ["YBPUID", "NhCcYBP", "DLC"]},
 }
 
 CDS_ILS_IMPORTER_UPLOADS_PATH = "/tmp"
