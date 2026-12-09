@@ -1,8 +1,10 @@
 import os
 
+import pytest
 from cds_dojson.marc21.utils import create_record
 from cds_dojson.matcher import matcher
 
+from cds_ils.importer.errors import UnexpectedValue
 from cds_ils.importer.providers.gobi.gobi import model
 
 marcxml = (
@@ -62,7 +64,11 @@ def test_gobi_transformation():
             {"scheme": "ISBN", "value": "9789004000025"},
             {"scheme": "ISBN", "value": "9789004000049", "material": "HARDBACK"},
         ],
-        "alternative_identifiers": [{"scheme": "EBL", "value": "EBSCO0000001"}],
+        "provider_recid": "ybp00000001",
+        "alternative_identifiers": [
+            {"scheme": "GOBI", "value": "ybp00000001"},
+            {"scheme": "EBL", "value": "EBSCO0000001"},
+        ],
         # `ber` (Berber languages) is not a single language
         "languages": ["ENG", "FRA", "DEU"],
         "subjects": [
@@ -254,3 +260,61 @@ def test_gobi_series():
         {"title": "series a", "volume": "5"},
         {"title": "Series C"},
     ]
+
+
+def test_gobi_series_pairing():
+    """Test a traced volume only goes to the same authorised series."""
+    record = transform(
+        datafield("490", [("a", "Series A ;"), ("v", "5")], ind1="1")
+        + datafield("490", [("a", "Series C")], ind1="0")
+        + datafield("830", [("a", "Series C")], ind2="0")
+    )
+    assert record["_serial"] == [
+        {"title": "Series C"},
+        {"title": "Series A", "volume": "5"},
+    ]
+
+    record = transform(
+        datafield("490", [("a", "Series A ;"), ("v", "5")], ind1="1")
+        + datafield("490", [("a", "Series B ;"), ("v", "7")], ind1="1")
+        + datafield("830", [("a", "Series B")], ind2="0")
+        + datafield("830", [("a", "Series A")], ind2="0")
+    )
+    assert record["_serial"] == [
+        {"title": "Series B", "volume": "7"},
+        {"title": "Series A", "volume": "5"},
+    ]
+
+
+def test_gobi_languages_repeated_field():
+    """Test an unrecognised 041 does not hide the following ones."""
+    record = transform(
+        datafield("041", [("a", "ber")], ind1="0")
+        + datafield("041", [("a", "eng")], ind1="0")
+    )
+    assert record["languages"] == ["ENG"]
+
+    with pytest.raises(UnexpectedValue):
+        transform(datafield("041", [("a", "ber")], ind1="0"))
+
+
+def test_gobi_series_suffix_pairing():
+    """Test the series suffix and the punctuation do not prevent pairing."""
+    record = transform(
+        datafield("490", [("a", "ASA monographs series ;"), ("v", "56")], ind1="1")
+        + datafield("830", [("a", "A.S.A. monographs")], ind2="0")
+    )
+    assert record["_serial"] == [{"title": "A.S.A. monographs", "volume": "56"}]
+
+
+def test_gobi_isbn_deduplication():
+    """Test repeated ISBNs are kept once, whatever their material."""
+    record = transform(
+        datafield("020", [("a", "9781483392646")])
+        + datafield("020", [("a", "9781483392646")])
+        + datafield("020", [("a", "9781483392646"), ("q", "hardback")])
+    )
+    isbns = [(i["value"], i.get("material")) for i in record["identifiers"]]
+    assert len(isbns) == len(set(isbns))
+    assert isbns.count(("9781483392646", None)) == 1
+    assert len(isbns) == 2

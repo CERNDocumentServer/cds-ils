@@ -13,7 +13,7 @@
 # (e.g. 245 00/10/14, 650 _0/_2/12). The indicators are therefore not part of
 # the keys here: see `GOBIDocument.missing`.
 #
-# Control fields (001, 005, 006, 007, 008) are ignored too. They never show
+# Control fields (005, 006, 007, 008) are ignored too. They never show
 # up as missing, so they do not need to be listed.
 GOBI_IGNORE_FIELDS = {
     "010": "a",
