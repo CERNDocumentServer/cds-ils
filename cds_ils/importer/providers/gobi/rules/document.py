@@ -35,6 +35,7 @@ from cds_ils.importer.providers.gobi.gobi import model
 # As requested in the GOBI mapping: the document ID (035) and the keywords
 # (650, 651) are registered under EBL.
 ALTERNATIVE_IDENTIFIER_SCHEME = "EBL"
+PROVIDER_IDENTIFIER_SCHEME = "GOBI"
 KEYWORDS_SOURCE = "EBL"
 
 PUNCTUATION = string.punctuation + string.whitespace
@@ -58,7 +59,7 @@ AUTHOR_ROLES = (
 
 RE_ISBN = re.compile(r"^(?P<isbn>[\dXx-]+)\s*(?P<qualifier>.*)$")
 RE_YEAR = re.compile(r"\d{4}")
-RE_PAGES = re.compile(r"(\d+)\s*(?:pages?|p\.|p\b)", flags=re.IGNORECASE)
+RE_PAGES = re.compile(r"(\d+)\s*(?:pages?|pp?\b)", flags=re.IGNORECASE)
 RE_EDITION_WORD = re.compile(r"\b(?:edition|ed\b\.?)", flags=re.IGNORECASE)
 RE_VOLUME_PREFIX = re.compile(
     r"^(?:volumes?|vols?|v|numbers?|nos?|bd|band|tome?|parts?|pt)\b[\s.:]*",
@@ -92,6 +93,22 @@ def _append_unique(elements, element):
 
 
 # REQUIRED FIELDS
+
+
+@model.over("alternative_identifiers", "^001")
+@filter_list_values
+def recid(self, key, value):
+    """Record identifier.
+
+    Not in the GOBI mapping, but kept: the importer relies on the GOBI
+    identifiers to tell two different GOBI records apart when looking for
+    duplicates (see `DocumentImporter._validate_provider_identifiers`).
+    """
+    self["provider_recid"] = value
+    _alternative_identifiers = self.get("alternative_identifiers", [])
+    return _append_unique(
+        _alternative_identifiers, {"scheme": PROVIDER_IDENTIFIER_SCHEME, "value": value}
+    )
 
 
 @model.over("agency_code", "^003")
@@ -130,9 +147,12 @@ def authors(self, key, value):
     _authors = self.get("authors", [])
     author = {
         "full_name": _rstrip(clean_val("a", value, str, req=True), ","),
-        "roles": _get_roles(value),
         "type": "PERSON",
     }
+    # omitted when empty, as `filter_list_values` does, to compare reliably
+    roles = _get_roles(value)
+    if roles:
+        author["roles"] = roles
     return _append_unique(_authors, author)
 
 
@@ -258,13 +278,14 @@ def identifiers(self, key, value):
             if not match:
                 raise UnexpectedValue(subfield="a")
             inline_qualifier = match.group("qualifier")
-            isbn = {
-                "scheme": "ISBN",
-                "value": match.group("isbn"),
-                "material": _get_isbn_material(
-                    qualifiers + ([inline_qualifier] if inline_qualifier else [])
-                ),
-            }
+            isbn = {"scheme": "ISBN", "value": match.group("isbn")}
+            # absent values are omitted, as `filter_list_values` does, so that
+            # the comparison with the identifiers already read is reliable
+            material = _get_isbn_material(
+                qualifiers + ([inline_qualifier] if inline_qualifier else [])
+            )
+            if material:
+                isbn["material"] = material
             _append_unique(_identifiers, isbn)
     return _identifiers
 
@@ -298,8 +319,7 @@ def languages(self, key, value):
         except LookupError:
             continue
         _append_unique(_languages, language)
-    if not _languages:
-        raise UnexpectedValue(subfield="a")
+    # an empty list is rejected by GOBIDocument once all the 041 are read
     return _languages
 
 
