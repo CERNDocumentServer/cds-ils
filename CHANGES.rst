@@ -6,6 +6,14 @@
 
 Changes
 =======
+Version 7.0.2 (released 2026-12-08)
+
+- update(importer): updated gobi importer to match new file specification
+- fix(importer): fix obscure marcxml bugs
+
+Version 7.0.1 (released 2026-12-07)
+
+- chore(installation): downgrade sentry due to compat issue
 
 Version 7.0.0 (released 2026-12-02)
 
