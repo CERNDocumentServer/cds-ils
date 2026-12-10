@@ -9,9 +9,11 @@
 set -e
 
 script_path=$(dirname "$0")
+cd "$script_path/.."
 
-# Install application code and entrypoints from 'setup.py'
-pip install -e $script_path/..
+# Install the application code, its entrypoints and the locked dependencies
+# from 'pyproject.toml' and 'uv.lock'
+uv sync --locked
 # Build assets
-invenio collect -v
-invenio webpack buildall
+uv run --no-sync invenio collect -v
+uv run --no-sync invenio webpack buildall

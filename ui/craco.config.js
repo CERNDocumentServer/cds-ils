@@ -14,6 +14,17 @@ module.exports = {
       );
 
       webpackConfig.resolve.plugins.splice(scopePluginIndex, 1);
+
+      // CRA's catch-all asset rule matches `.cjs` files and serves them as
+      // static URLs. @rjsf v6 (required by react-invenio-app-ils) exposes its
+      // CommonJS entrypoint as `.cjs`, so exclude it from that rule and let
+      // webpack treat it as JavaScript.
+      const oneOfRule = webpackConfig.module.rules.find((rule) => rule.oneOf);
+      const assetRule = oneOfRule.oneOf.find(
+        (rule) => rule.type === 'asset/resource' && Array.isArray(rule.exclude)
+      );
+      assetRule.exclude.push(/\.cjs$/);
+
       return webpackConfig;
     },
     alias: {
