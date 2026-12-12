@@ -21,7 +21,7 @@ Update dependencies
 Python dependencies are managed with `uv <https://docs.astral.sh/uv/>`_. They are declared in
 ``pyproject.toml`` and locked in ``uv.lock`` (commit both).
 
-Optional dependencies are grouped in extras (``sentry``, ``xrootd``), which the production image
+Optional dependencies are grouped in extras (``xrootd``), which the production image
 installs, and test tooling lives in the ``dev`` dependency group, which ``uv sync`` installs by default.
 
 To add or change a dependency, edit ``pyproject.toml`` and then update the lock:
